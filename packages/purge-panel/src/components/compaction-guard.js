@@ -6,7 +6,7 @@ import {
   useRef,
 } from "../shared/react.js";
 import { apiJson } from "../api/client.js";
-import { translate as t } from "../shared/locale.js";
+import { diagnosticText, translate as t } from "../shared/locale.js";
 import { Btn } from "./primitives.js";
 import { Switch } from "./patch-status.js";
 import { useCurrentSessionId } from "../state/session-context.js";
@@ -94,8 +94,8 @@ function guardPost(body) {
   });
 }
 
-export function CompactionGuardNotice() {
-  const sessionId = useCurrentSessionId();
+export function CompactionGuardNotice({ namespace } = {}) {
+  const sessionId = useCurrentSessionId(namespace);
   // Remount on selection changes so stale responses cannot cross sessions.
   return sessionId ? h(SessionNotice, { key: sessionId, sessionId }) : null;
 }
@@ -149,7 +149,9 @@ function ActiveSessionInfo({ sessionId }) {
   return h(
     "p",
     { className: "dshpp-cg-note", role: "status" },
-    error || pressureText(data?.pressure) || t("compact.noEstimate"),
+    diagnosticText(error) ||
+      pressureText(data?.pressure) ||
+      t("compact.noEstimate"),
     data?.mode === "fallback" &&
       !data.fallbackAvailable &&
       data.presetSupport === false
@@ -159,8 +161,8 @@ function ActiveSessionInfo({ sessionId }) {
   );
 }
 
-export function CompactionGuardSection({ active, children }) {
-  const sessionId = useCurrentSessionId();
+export function CompactionGuardSection({ active, children, namespace }) {
+  const sessionId = useCurrentSessionId(namespace);
   const { data, setData, error, reload } = useGuardStatus();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -213,7 +215,7 @@ export function CompactionGuardSection({ active, children }) {
       h(
         "p",
         { role: "alert", className: "dshpp-cg-error" },
-        failure || error || data.warning,
+        diagnosticText(failure || error || data.warning),
         " ",
         h(
           Btn,
